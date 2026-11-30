@@ -104,6 +104,12 @@ Match your situation to a "load when" line; load only matching pages.
 | [no-html-link-for-pages-misses-app-router-routes](toolchains/no-html-link-for-pages-misses-app-router-routes.md) | A Next.js App Router project relies on `@next/next/no-html-link-for-pages` (eslint-config-next, `next lint`) to force `next/link` for internal links, or a done criterion / review says "lint is green, so every internal link uses `<Link>`"; writing a gate that catches `<a href="/admin">` for `app/` routes; `<a href="/">` is flagged but `/admin` or `/guestbook` is not (16.3.8 and earlier: static app-route patterns carry no trailing slash while the href gets one) |
 | [tsx-top-level-await-without-type-module](toolchains/tsx-top-level-await-without-type-module.md) | Running a `.ts` script with `tsx` (`pnpm exec tsx`, `npx tsx`) that uses top-level `await` in a package whose `package.json` has no `"type"` field; `ERROR: Top-level await is currently not supported with the "cjs" output format` though tsconfig says `"module": "esnext"`; choosing between `.mts`, an `async function main()` wrapper, and `"type": "module"` |
 
+## macos
+
+| Page | Load when |
+|------|-----------|
+| [vision-ocr-language-correction](macos/vision-ocr-language-correction.md) | Running Apple Vision text recognition (`VNRecognizeTextRequest`/`RecognizeTextRequest`, macOS or iOS) on screens or documents whose circled choice marks (①②③④), codes, identifiers or numbers must come back verbatim; OCR output drops one mark or a whole line on some layouts only; choosing `usesLanguageCorrection`, `recognitionLanguages` and `.accurate`; writing the OCR regression test (multi-line in-process image, watch it fail with correction on) |
+
 ## Planned (unseeded categories)
 
 | Category | Will cover |
