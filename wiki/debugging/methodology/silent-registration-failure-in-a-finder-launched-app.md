@@ -9,7 +9,7 @@ sources:
   - https://developer.apple.com/documentation/coregraphics/cgwindowlistcopywindowinfo(_:_:)
   - https://github.com/Hammerspoon/hammerspoon/issues/1261
 last_verified: 2026-09-03
-related: [debugging-methodology-hypothesis-testing, debugging-methodology-probe-path-vs-operation-path, platforms-processes-background-services]
+related: [debugging-methodology-hypothesis-testing, debugging-methodology-probe-path-vs-operation-path, platforms-processes-background-services, platforms-processes-exporting-a-document-through-a-scripted-mac-app]
 ---
 
 # Diagnosing a Silent OS-Level Registration Failure in a Finder-Launched App
