@@ -37,6 +37,7 @@ own the Node mechanics.
 | Page | Load when |
 |------|-----------|
 | [string-replace-replacement-patterns](language/string-replace-replacement-patterns.md) | A JS/TS script (codemod, fixture or snippet paster, template filler, build step) inserts text it did not write — SQL, shell, a fixture, user input, file contents — with `replace`/`replaceAll` or a regex; a pasted plpgsql `$$` body arrives as `$` (Postgres 42601 `syntax error at or near "$"`) or a `$&`/`` $` ``/`$'` in the inserted text turns into other text; choosing between a replacer function, `split/join`, and escaping `$` as `$$` |
+| [user-type-text-in-typescript-codegen](language/user-type-text-in-typescript-codegen.md) | A code generator using the TypeScript compiler API (`ts.factory`, `ts.createPrinter`) must emit a type written by someone else (manifest signature, schema field type, builder input); checking that text's syntax with `transpileModule` + `reportDiagnostics`; a type string that adds statements (`void; import …`); `printNode` printing empty or wrong identifier/literal text for a node parsed from another source file; choosing which node kinds to accept |
 
 ## convex
 
