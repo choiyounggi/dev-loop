@@ -11,7 +11,7 @@ sources:
   - https://docs.semgrep.dev/writing-rules/testing-rules
   - https://eslint.org/docs/latest/extend/custom-rule-tutorial
 last_verified: 2026-08-05
-related: [testing-data-test-data-and-isolation, testing-quality-checks-that-cannot-pass, debugging-methodology-hypothesis-testing, debugging-methodology-isolate-by-bisection, testing-async-teardown-after-aborted-tasks]
+related: [testing-data-test-data-and-isolation, testing-quality-checks-that-cannot-pass, debugging-methodology-hypothesis-testing, debugging-methodology-isolate-by-bisection, testing-async-teardown-after-aborted-tasks, platforms-toolchains-eslint-flat-config-lints-gitignored-files]
 ---
 
 # A Suite That Leaves Working Directories Behind
