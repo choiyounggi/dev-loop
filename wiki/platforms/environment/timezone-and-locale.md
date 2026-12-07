@@ -19,7 +19,10 @@ sources:
   - https://vitest.dev/api/vi.html
   - "Local reproduction 2026-10-11 (Node v26.7.0, Vitest 5.0.3, host zone Asia/Seoul): runtime TZ changes in the main thread, a worker thread, every Vitest pool, and a module re-imported after vi.resetModules()"
   - "Field case 2026-10 (linkly-invitation task t5a; recorded by the originating session): local-time mutants green on an Asia/Seoul host"
-last_verified: 2026-10-11
+  - https://github.com/101arrowz/fflate/blob/3930b67e7f49c4f84043e640e1b6e5b06322e7d6/src/index.ts
+  - https://github.com/ExaDev/documents.js/issues/1242
+  - "Field case 2026-12 (a web canvas editor, task m2-codeview; recorded by the originating session): fflate zip bytes identical under Asia/Seoul and America/Los_Angeles with a local-field mtime"
+last_verified: 2026-12-07
 related: [backend-python-language-default-encoding-in-text-io, databases-schema-design-column-data-types, platforms-processes-background-services, platforms-environment-unicode-text-matching]
 ---
 
@@ -70,6 +73,7 @@ Locale:
 | The development host already runs in the product's zone (a Seoul machine for a Seoul-time product) | An unpinned run gets the target-zone answer from local getters, `setHours(0, 0, 0, 0)` and zone-less `Intl` formatters, so a green suite says nothing about the server's zone ([testing-quality-tests-that-cannot-fail]). Run the zone loop from the Time table and require red from a mutant that uses local time |
 | A formatter or other zone-derived value is built at module load (a top-level `new Intl.DateTimeFormat(...)`) | It keeps the zone it was built in after `TZ` changes, and so does a repeated `import()` of the cached module. Inside each zone iteration call `vi.resetModules()`, then `await import(...)` the module; a top-level static `import` is never re-evaluated |
 | The zone loop runs in a worker thread (Vitest `pool: 'threads'` or `'vmThreads'`, a Node `Worker` with its default `env` copy) | Assigning `process.env.TZ` there leaves the zone unchanged, so the loop passes without exercising any zone. Run zone loops in a child-process pool (`pool: 'forks'`, Vitest's default, or `'vmForks'`); the `resolvedOptions().timeZone` assertion turns the no-op into a failure |
+| You pin a `Date` for reproducible output and the library reads it with local getters (fflate writes a zip entry's DOS date/time from `getFullYear()`, `getHours()` …) | Build the value from local fields, `new Date(1980, 0, 1)`, and build it at each call, not once at module load — the stored instant is fixed, so a value built under one zone reads as another date after `TZ` changes. A UTC instant such as `new Date('1980-01-01T00:00:00Z')` reads as 1979-12-31 west of UTC, where fflate throws `date not in range 1980-2099`, and gives different bytes east of UTC. Prove it by building the same archive under `TZ=America/Los_Angeles` and `TZ=Asia/Seoul` and comparing bytes |
 
 ## Instead of
 
@@ -78,6 +82,7 @@ Locale:
 | Fix a timezone-dependent test by editing the assertion to the CI result | Pin `TZ` in the runner env and freeze the clock, then assert the intended instant | The edited assertion encodes one machine's zone; the test breaks again on the next machine |
 | `lowercase(userInput)` to build a case-insensitive key | Invariant/root-locale case fold (or normalize + compare case-sensitively) | Locale-sensitive lowering changes per runtime locale — Turkish `İ`/`ı` breaks key equality |
 | Schedule a nightly job at `02:30` machine-local | Schedule in UTC (or a no-DST zone), or attach the zone in the schedule syntax | `02:30` local does not exist on spring-forward day and recurs on fall-back day |
+| Pin a zip/archive entry time as a UTC instant (`mtime: new Date('1980-01-01T00:00:00Z')`) for a library that reads local fields | `new Date(1980, 0, 1)`, built at each call | The UTC instant becomes a 1979 or shifted local date per machine zone: a throw west of UTC, different bytes east of it |
 | Call date logic zone-independent because its suite passes on your machine or under one pinned `TZ` | Loop the same instants over zones on both sides of the target inside the test (Time table) | One zone exposes only the bugs whose wrong answer differs in that zone; on a host already in the target zone an unpinned run exposes none |
 
 ## Sources
@@ -96,3 +101,6 @@ Locale:
 - https://vitest.dev/api/vi.html — `vi.resetModules`: "This allows modules to be reevaluated when reimported."; "Top-level imports cannot be re-evaluated."
 - Local reproduction 2026-10-11 (Node v26.7.0, host zone Asia/Seoul, instant `2026-10-10T15:30Z`): assigning `process.env.TZ = 'America/New_York'` in the main thread changed `resolvedOptions().timeZone`, `getDate()` (11 → 10) and the instant `setHours(0, 0, 0, 0)` lands on (`15:00Z` → `04:00Z`); a formatter built before the change still reported `Asia/Seoul`; `delete process.env.TZ` restored `Asia/Seoul`. A `Worker` with the default env kept `Asia/Seoul` after the same assignment. Vitest 5.0.3, a three-zone loop: the default pool, `forks` and `vmForks` applied each zone; `threads` and `vmThreads` read `Asia/Seoul` for all three and the test still passed. A module whose top level builds a formatter: its static import and a repeated `import()` reported `Asia/Seoul` under `TZ=America/New_York`; after `vi.resetModules()` the `import()` reported `America/New_York`
 - Field case 2026-10 (linkly-invitation task t5a, a calendar section; recorded by the originating session): 4 local-time mutants passed 5/5 on an Asia/Seoul host and all 4 failed once the test looped over `UTC`, `America/New_York` and `Pacific/Kiritimati`
+- https://github.com/101arrowz/fflate/blob/3930b67e7f49c4f84043e640e1b6e5b06322e7d6/src/index.ts — the zip header writer reads `mtime` with `getFullYear() - 1980`, `getMonth()`, `getDate()`, `getHours()`, `getMinutes()`, `getSeconds()` and throws `date not in range 1980-2099` outside that range
+- https://github.com/ExaDev/documents.js/issues/1242 — a `1980-01-01` UTC mtime crashes zip packaging under a local zone with a negative UTC offset
+- Field case 2026-12 (web canvas editor, fflate `zipSync`; recorded by the originating session): `esm/browser.js` line 1884 reads `dt.getFullYear() - 1980`; with `new Date(1980, 0, 1)` the zip bytes were identical under `TZ=Asia/Seoul` and `TZ=America/Los_Angeles` and the DOS date field was `0x0021`

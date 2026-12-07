@@ -1,88 +1,70 @@
-# Knowledge flush — 7 insight(s)
+# Knowledge flush — 4 insight(s)
 
-7 queued rows claimed: 7 general insights, 4 new pages, 3 merged into existing pages, 0 dropped. One candidate claim was refuted during verification and corrected (see dad0a142c377a6f1).
-
-This flush reuses the content of an earlier local commit (29a219b, same base `50a3af6`) that never reached GitHub, because the contributor has read-only access to this repo. Every page was reviewed again and four were corrected. The PR comes from the fork `jocenunes/dev-loop` for the same reason.
+Headless autoflush run, claim id `20261207-144446-4282`. `queue-claim.js claim` returned 11 rows. 4 were ingested (3 new pages, 1 merge), 7 were released back to `pending` — see Open-PR check and Routing decision.
 
 ## Verified best-practice
 
-**9f5c3a177b7d59b1: a markdown code span copied into a gate `CHECK:` line runs as command substitution.**
-- Sources: https://pubs.opengroup.org/onlinepubs/9699919799/utilities/V3_chap02.html (§2.6.3), https://www.gnu.org/software/bash/manual/html_node/Exit-Status.html
-- How verified: end-to-end on main `50a3af6`. `plan-gate.sh emit A` kept the backticks in `CHECK:`, and `gate-check.sh --run` recorded `baseline-tests-ran` UNMET with `exit=127`; the bare bullet recorded MET with `exit=0 matched: GATE_OK`. A code span printing `touch <path>` created the file, so the output really is executed.
-- Confidence: verified.
-- Owner note: `plan-gate.sh` lines 85 and 369 could strip the backticks. That is a skill change, so it is out of scope here.
+**24a62be1b6371649 — prove scrollability through user input, not `scrollLeft` assignment** (confidence: verified)
+- Claim: an E2E test that sets `scrollLeft`/`scrollTop` passes on an `overflow: hidden` element; hover the container, `mouse.wheel`, then poll the position.
+- Sources: https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overflow (hidden is still a scroll container, scrollable by `scrollLeft`/`scrollTo()`, not by wheel or drag); https://www.stefanjudis.com/today-i-learned/elements-with-overflow-hidden-are-scrollable/ (hidden vs clip); https://playwright.dev/docs/api/class-mouse (`mouse.wheel` "does not wait for the scrolling to finish before returning").
+- Field evidence from the row: the scrollLeft version passed on an `overflow: hidden` mutant; the wheel version failed with `scrollLeft` 0 (expected 748), Chromium, Playwright 1.65.
 
-**dad0a142c377a6f1: non-ASCII object keys fail in Convex at runtime.**
-- Sources: https://docs.convex.dev/database/types, https://docs.convex.dev/production/state/limits, convex 1.46.0 and 1.47.0 `dist/esm/values/value.js` (`validateObjectField`).
-- How verified: `convexToJson` threw for `16–30`, `preço` and an emoji, and passed `16-30`. Through `convexTest`, on convex 1.46.0 with convex-test 0.0.60 and on 1.47.0 with 0.0.62, `t.query` and `t.mutation` threw the same error, including for a nested key.
-- Correction: the candidate said `convex-test` passes. That is false for a test that calls the registered function, so the page now says only helper-level tests miss it.
-- Confidence: verified.
+**10017da45c157762 — routed fake origin cannot frame localhost under Chromium Local Network Access** (confidence: verified)
+- Claim: a page served by `page.route`/`route.fulfill` under a made-up origin is treated as public and is blocked from iframing a localhost server (`net::ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS`); serve the host page from a real loopback server.
+- Sources: https://issues.chromium.org/issues/441736393 (localhost requests from iframes blocked by LNA checks); https://github.com/usetrawler/trawler/pull/221 (a `route.fulfill` document is treated as public; its loopback requests fail with this error); https://github.com/openfga/openfga/issues/3318 (iframe needs `allow="local-network-access"`).
+- Not asserted: a Chromium command-line flag to disable the check (no source confirmed its name).
 
-**064e6c85d3711615: parallel children patching one parent document exhaust write-conflict retries, and `convex-test` cannot show it.**
-- Sources: https://docs.convex.dev/error, https://docs.convex.dev/testing/convex-test, convex-test 0.0.60 `dist/index.js` (`TransactionManager`), @convex-dev/workpool README and 0.4.13 `dist/component/complete.js`.
-- How verified: docs give the error text and the data-model remedy. The convex-test source serializes top-level transactions, and a local run of 34 parallel read-and-patch mutations gave 0 rejections and a final count of 34. The docs page does not discuss concurrency, so that claim rests on source and reproduction. The failure on a real deployment is a field report (34 children, 281 mock tests green); it was not reproduced here.
-- Correction: the earlier draft advised against throttling, but the Workpool README documents `maxParallelism: 1` as a fix, so it is now a table row. `onComplete` is inline only when `runOnCompleteInline` is set, and the page now says so.
-- Confidence: verified.
+**4cefb415f69e4e89 — Vite dep scan does not follow `new Worker(new URL(...))`** (confidence: verified for the mechanism; the `optimizeDeps.entries` form is field-tested)
+- Claim: worker-only packages are discovered late, causing a re-optimize and full page reload on a cold cache; pre-bundle them.
+- Sources: https://vite.dev/config/dep-optimization-options.html (default crawl of `.html` files; custom `entries` overwrite the default; dev-only); https://github.com/pwrdrvr/PwrGit/pull/399 (same failure from a `new Worker(new URL(...))` file, fixed with `optimizeDeps.include`); https://github.com/vitejs/vite/commit/092cb3b4247a06ba176c094a9a743d335adc6574 (log wording change and the `optimizeDeps.include` hint).
+- Changed during verification: the row's directive named only `optimizeDeps.entries`. No external source confirmed that form, so the page lists the documented `include` form first and labels the `entries` form (with `index.html` kept, since `entries` replaces the default crawl) as field-tested.
 
-**fb8f286a0d295bd3: an `apiSpec` timeout from `npx convex run` hides "Could not find function".**
-- Sources: convex 1.46.0 `dist/esm/cli/lib/run.js` lines 52-56.
-- How verified: source read: within `convex run`, `apiSpec` is queried only inside the `Could not find function` branch. The 1 s timeout is a field observation; no string for it exists in the npm package, so it comes from the server.
-- Confidence: verified for the mechanism.
-
-**ef1f9fc35666da7f: a target guard must resolve the environment in the CLI's own order.**
-- Sources: https://docs.convex.dev/cli/reference/deploy, https://docs.convex.dev/production/project-configuration, convex 1.46.0 `dist/esm/cli/lib/deploymentSelection.js` lines 84-85 and `command.js`, `npx convex deploy --help`.
-- How verified: source read plus a local dotenv 17.3.1 run: the same two `config` calls gave the file's value when unset and kept `dev:exported` when exported. `--help` confirms the production default and the `--dry-run` wording.
-- Correction: added the flags that override the environment (`--prod`, `--deployment`, `--deployment-name`, `--preview-name`, `--url`, `--admin-key`), which the candidate and the earlier draft omitted.
-- Confidence: verified.
-
-**9e1f0d72258b768a: prove "identical to main" by running the base commit's code against the committed snapshots.**
-- Sources: https://git-scm.com/docs/git-archive, https://jestjs.io/docs/cli (`--ci`), https://vitest.dev/guide/snapshot.
-- How verified: the tools' behaviour is documented, and Vitest was added beside Jest. The method itself comes from one field review (3 of 3 green, checksums unchanged).
-- Confidence: field-tested for the method.
-
-**b68aa8912bbe777d: three Templater toggles live in device local storage, not `data.json`.**
-- Sources: https://raw.githubusercontent.com/SilentVoid13/Templater/master/src/settings/LocalSettings.ts, https://raw.githubusercontent.com/SilentVoid13/Templater/master/src/settings/Settings.ts, https://raw.githubusercontent.com/SilentVoid13/Templater/master/src/main.ts, https://raw.githubusercontent.com/obsidianmd/obsidian-api/master/obsidian.d.ts
-- How verified: read current source on master, which matches the installed 2.26.0. `test/specs/migration.e2e.ts` asserts these keys are not migrated.
-- Correction: added the reset notice for old `data.json` values, and the vault scope of `App.loadLocalStorage`.
-- Confidence: verified.
-
-All 13 cited URLs returned HTTP 200 on 2026-11-04.
+**950b653a2e8ec428 — fflate reads a pinned `mtime` with local getters** (confidence: verified)
+- Claim: build the fixed zip date from local fields (`new Date(1980, 0, 1)`) at each call; a UTC instant throws `date not in range 1980-2099` west of UTC and changes bytes east of it.
+- Sources: https://github.com/101arrowz/fflate/blob/3930b67e7f49c4f84043e640e1b6e5b06322e7d6/src/index.ts (`getFullYear() - 1980` and local getters; range check); https://github.com/ExaDev/documents.js/issues/1242 (crash under a negative-offset zone).
+- Field evidence from the row: identical bytes under `TZ=Asia/Seoul` and `TZ=America/Los_Angeles`; DOS date field `0x0021`.
 
 ## Existing-layer check
 
-Pages read: infrastructure-agent-orchestration-gate-evidence-exit-code-class, testing-quality-key-order-in-serialized-goldens, testing-quality-value-preserving-refactor-assertions, testing-quality-stale-artifact-baselines, debugging-signals-reading-error-messages, databases-transactions-optimistic-vs-pessimistic-locking
+`wiki_search` (k=6) for each trigger: no page covers scroll assertions, LNA, Vite worker dep scanning, or zip mtime. Closest hits were `frontend-forms-layout-shift-on-blur-before-a-click`, `qa-environments-element-crop-screenshots`, `qa-environments-browser-console-capture-gaps`, `debugging-signals-logs-and-correlation` and `platforms-environment-timezone-and-locale`. The last one owns "time code behaves differently across machines", so the fflate row was merged there instead of making a new page. No conflicting directive found.
 
-- `wiki_search` ran on all 7 triggers. Top hits considered: 9f5c → `qa-process-completion-claims`, `platforms-shells-heredoc-body-expansion-with-backtick-prose`, `infrastructure-agent-orchestration-gate-evidence-exit-code-class`, `platforms-shells-command-text-inspected-before-execution`. 9e1f → `testing-quality-key-order-in-serialized-goldens`, `testing-quality-behavior-not-implementation`. The Convex, guard and Templater triggers returned only unrelated pages (best scores about 0.75).
-- `grep -i convex` and `grep -i 'obsidian|templater'` over `wiki/` returned nothing on main.
-- Merged: 9f5c into `gate-evidence-exit-code-class` (new step, edge rows, sources); fb8f into `reading-error-messages` (edge row, source); 9e1f into `stale-artifact-baselines` (edge row, sources).
-- Created: the four pages listed under Routing decision.
-- Conflicts: none flagged. The docs/code gap on ASCII field names is recorded as an edge row.
-- `related:` links added both ways: `backend-node-boundaries-runtime-validation`, `databases-transactions-optimistic-vs-pessimistic-locking`, `infrastructure-config-environment-config`, `backend-node-runtime-env-files-with-process-loadenvfile`.
-- Checks: `node scripts/wiki-structure-checks.js wiki` reports 472 pages, 0 findings; `wiki-lint-prohibitions.js` reports 0 violations.
+Pages read: testing-e2e-e2e-stability, testing-e2e-polling-an-animated-element-for-its-end-position, platforms-environment-timezone-and-locale, testing-flaky-diagnosing-flaky-tests, frontend-performance-bundle-and-assets
+
+Created:
+- `wiki/testing/e2e/scroll-assertions-through-user-input.md`
+- `wiki/testing/e2e/routed-page-framing-a-localhost-server.md`
+- `wiki/platforms/toolchains/vite-dep-scan-skips-worker-entries.md`
+
+Updated: `wiki/platforms/environment/timezone-and-locale.md` (1 edge row, 1 Instead-of row, 3 sources, `last_verified`), `wiki/testing/flaky/diagnosing-flaky-tests.md` (`related:` backlink to the Vite page), `wiki/testing/index.md` (2 e2e rows), `wiki/platforms/index.md` (1 toolchains row, timezone load-when extended), `log.md`.
+
+Backlinks not added on purpose: `testing-e2e-e2e-stability` and `testing-quality-tests-that-cannot-fail` are named in the new e2e pages' `related:` but are being edited by open PRs #346 and #300, so this PR leaves them untouched to avoid a conflict.
 
 ## Open-PR check
 
-Listed 22 open `knowledge/*` heads: #293, #298-#301, #304-#310, #315, #317-#319, #324, #328-#332. Diffed the 19 same-repo heads through `origin/<head>`, and the 3 fork heads (#298, #299, #300) through `pull/<n>/head`, for Convex, Templater, Obsidian, `git archive`, workpool, `.env`, backtick, snapshot and command substitution. A title and body search for Convex or Templater returned nothing.
+`gh pr list --repo choiyounggi/dev-loop --state open --search "head:knowledge/"` returned 30+ open knowledge/* PRs (#293–#348). This headless run cannot diff branch content, so it judged overlap from each PR's title and changed `wiki/` paths (`--json files`).
 
-- All 7 candidates: **new**. Keyword hits in #299, #309, #317 and #329 are unrelated uses of "snapshot" or "command substitution".
-- Adjacent, not duplicate: #301 covers UTF-8 byte bounds for client JSON keys, which is a different trigger from Convex field names. #300 edits `environment-config.md`, which this PR touches only in `related:`, so a trivial merge conflict is possible.
+| Candidate | Overlapping open PR | Verdict |
+|-----------|---------------------|---------|
+| 24a62be1b6371649 (scroll assertions) | none on this trigger. #346 edits `testing/e2e/e2e-stability.md` for `getByLabel` exact matching and #300 edits `tests-that-cannot-fail.md`; different situations, and this PR adds a separate page | new → ingested |
+| 10017da45c157762 (LNA iframe) | none; no open PR touches LNA, iframes or `page.route` | new → ingested |
+| 4cefb415f69e4e89 (Vite worker deps) | none; no open PR touches Vite or `platforms/toolchains/` | new → ingested |
+| 950b653a2e8ec428 (fflate mtime) | none; no open PR touches `platforms/environment/` or zip output | new → ingested (merge) |
+| b5863e2d758c98fb (Claude Code gateway + leftover claude.ai login) | #328 (`spawning-an-agent-cli-from-a-server`, gateway env), #298 (gateway alias resolution) | pending duplicate → claim released |
+| ea0395bace6acb63 (re-measure suite runtime before a gate timeout) | #330 (per-CHECK timeout sizing) | pending duplicate → claim released |
+| 3854abb03a001de5 (idle-gap latency on Apple Silicon) | #335 (Apple Silicon inference device, model load latency) | pending duplicate → claim released |
+| b6792683bc2e06b5 (shadow DOM in a UI/contrast gate) | #340 (`rendered-ui-gate-for-agent-built-screens`) | pending duplicate → claim released |
+| 30bb5a92a21ddfb9 (red UI gate: diff against a sibling baseline page) | #340 (same rendered-UI-gate page) | pending duplicate → claim released |
+| cc06e2c66bd16292, 1100e4983ec4d006 | not assessable: rows not read (see Routing decision) | claim released |
 
 ## Routing decision
 
-| Insight | Target | Action |
-|---------|--------|--------|
-| 9f5c3a177b7d59b1 | infrastructure/agent-orchestration/gate-evidence-exit-code-class | merge |
-| dad0a142c377a6f1 | backend/node/convex/ascii-keys-in-returned-objects | new page |
-| 064e6c85d3711615 | backend/node/convex/parallel-children-writing-one-parent-document | new page |
-| fb8f286a0d295bd3 | debugging/signals/reading-error-messages | merge |
-| ef1f9fc35666da7f | infrastructure/deploy/effective-target-guard-for-a-deploy-cli | new page |
-| 9e1f0d72258b768a | testing/quality/stale-artifact-baselines | merge |
-| b68aa8912bbe777d | platforms/tools/templater-device-local-settings | new page |
-
-New category `backend/node/convex`: no existing node category (runtime, async, boundaries, language) fits a hosted backend's value rules and transaction model, and two pages share it.
+- 24a62be1b6371649 → `testing/e2e/scroll-assertions-through-user-input` (new page). An E2E assertion technique; e2e is the owning category.
+- 10017da45c157762 → `testing/e2e/routed-page-framing-a-localhost-server` (new page). A test-harness setup failure specific to Playwright routing on Chromium.
+- 4cefb415f69e4e89 → `platforms/toolchains/vite-dep-scan-skips-worker-entries` (new page). The toolchains category already holds "a tool covers less than its name says" pages (eslint-config-next, tsx); a dev-server dependency scan that skips worker entries is the same kind. The frontend domain has no build-tooling category.
+- 950b653a2e8ec428 → merged into `platforms/environment/timezone-and-locale` (edge + Instead-of rows). The lesson is a timezone-dependent library read, which that page owns.
+- b5863e2d758c98fb, ea0395bace6acb63, 3854abb03a001de5, b6792683bc2e06b5, 30bb5a92a21ddfb9 → not routed; released for a later run after their overlapping PRs merge or close.
+- cc06e2c66bd16292, 1100e4983ec4d006 → not processed. This run cannot list `~/.dev-loop/queue/`; their session files were not among the session ids found in `~/.claude/history.jsonl` (claim order places them between `55aeb3e6-…` and `99fadd71-…`). Claims released unread so a manual `/dev-loop:knowledge-flush` can pick them up.
 
 ## Local-layer candidates
 
-none
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
+none — the 4 ingested directives hold in any codebase. Their field evidence names one project, which is recorded only as a field case.
