@@ -1,88 +1,68 @@
-# Knowledge flush — 7 insight(s)
+# Knowledge flush — 4 insight(s) into 3 pages
 
-7 queued rows claimed: 7 general insights, 4 new pages, 3 merged into existing pages, 0 dropped. One candidate claim was refuted during verification and corrected (see dad0a142c377a6f1).
-
-This flush reuses the content of an earlier local commit (29a219b, same base `50a3af6`) that never reached GitHub, because the contributor has read-only access to this repo. Every page was reviewed again and four were corrected. The PR comes from the fork `jocenunes/dev-loop` for the same reason.
+Claimed 9 queue rows. 4 ingested (two merged into one page), 5 released unprocessed because they plausibly overlap open `knowledge/*` PRs (this headless run cannot diff those PRs).
 
 ## Verified best-practice
 
-**9f5c3a177b7d59b1: a markdown code span copied into a gate `CHECK:` line runs as command substitution.**
-- Sources: https://pubs.opengroup.org/onlinepubs/9699919799/utilities/V3_chap02.html (§2.6.3), https://www.gnu.org/software/bash/manual/html_node/Exit-Status.html
-- How verified: end-to-end on main `50a3af6`. `plan-gate.sh emit A` kept the backticks in `CHECK:`, and `gate-check.sh --run` recorded `baseline-tests-ran` UNMET with `exit=127`; the bare bullet recorded MET with `exit=0 matched: GATE_OK`. A code span printing `touch <path>` created the file, so the output really is executed.
-- Confidence: verified.
-- Owner note: `plan-gate.sh` lines 85 and 369 could strip the backticks. That is a skill change, so it is out of scope here.
+1. **`c47984c6992ef6dd` — pixel-diff gate blind to pale fixture colours** → `verified`.
+   Claim: pixelmatch marks a pixel different only when its squared YIQ delta exceeds `35215 × threshold²` (≈352 at 0.1); `#ffe8cc` vs `#e7f0ff` scores ≈338, so a broken colour feature passes.
+   Sources: https://github.com/mapbox/pixelmatch/blob/main/index.js (the `maxDelta` line, default 0.1, `colorDelta` coefficients); https://github.com/microsoft/playwright/blob/main/packages/playwright-core/src/third_party/pixelmatch.js (same rule, Playwright default 0.2); https://github.com/beaket/ui/issues/994; https://github.com/juspay/svelte-ui-components/pull/626.
+   How verified: recomputed both pairs by hand from the coefficients — `#ffe8cc`/`#e7f0ff` = 338.1 (< 352), `#ffe066`/`#e7f0ff` ≈ 1805 (> 704), matching the session's 0.00% vs 8.35% mutant results.
 
-**dad0a142c377a6f1: non-ASCII object keys fail in Convex at runtime.**
-- Sources: https://docs.convex.dev/database/types, https://docs.convex.dev/production/state/limits, convex 1.46.0 and 1.47.0 `dist/esm/values/value.js` (`validateObjectField`).
-- How verified: `convexToJson` threw for `16–30`, `preço` and an emoji, and passed `16-30`. Through `convexTest`, on convex 1.46.0 with convex-test 0.0.60 and on 1.47.0 with 0.0.62, `t.query` and `t.mutation` threw the same error, including for a nested key.
-- Correction: the candidate said `convex-test` passes. That is false for a test that calls the registered function, so the page now says only helper-level tests miss it.
-- Confidence: verified.
+2. **`4784e4add763ef76` — ESLint flat config lints git-ignored scratch files** → `verified`.
+   Claim: flat config reads neither `.gitignore` nor `.eslintignore`; Prettier 3 reads `.gitignore` by default, which is why `format:check` stayed green.
+   Sources: https://eslint.org/docs/latest/use/configure/migration-guide (includes the 2026-05-01 deprecation of the `@eslint/compat` `includeIgnoreFile` in favour of `eslint/config`); https://eslint.org/docs/latest/use/configure/ignore; https://github.com/eslint/eslint/commit/450040bd89b989b3531824c6be45feb5fe3d936b; https://www.npmjs.com/package/@eslint/compat; https://prettier.io/docs/cli; https://prettier.io/blog/2023/07/05/3.0.0.html.
+   How verified: web search over the official docs and release notes. The session's `pnpm lint` exit 1 → exit 0 after deleting the file is kept as the field observation.
 
-**064e6c85d3711615: parallel children patching one parent document exhaust write-conflict retries, and `convex-test` cannot show it.**
-- Sources: https://docs.convex.dev/error, https://docs.convex.dev/testing/convex-test, convex-test 0.0.60 `dist/index.js` (`TransactionManager`), @convex-dev/workpool README and 0.4.13 `dist/component/complete.js`.
-- How verified: docs give the error text and the data-model remedy. The convex-test source serializes top-level transactions, and a local run of 34 parallel read-and-patch mutations gave 0 rejections and a final count of 34. The docs page does not discuss concurrency, so that claim rests on source and reproduction. The failure on a real deployment is a field report (34 children, 281 mock tests green); it was not reproduced here.
-- Correction: the earlier draft advised against throttling, but the Workpool README documents `maxParallelism: 1` as a fix, so it is now a table row. `onComplete` is inline only when `runOnCompleteInline` is set, and the page now says so.
-- Confidence: verified.
-
-**fb8f286a0d295bd3: an `apiSpec` timeout from `npx convex run` hides "Could not find function".**
-- Sources: convex 1.46.0 `dist/esm/cli/lib/run.js` lines 52-56.
-- How verified: source read: within `convex run`, `apiSpec` is queried only inside the `Could not find function` branch. The 1 s timeout is a field observation; no string for it exists in the npm package, so it comes from the server.
-- Confidence: verified for the mechanism.
-
-**ef1f9fc35666da7f: a target guard must resolve the environment in the CLI's own order.**
-- Sources: https://docs.convex.dev/cli/reference/deploy, https://docs.convex.dev/production/project-configuration, convex 1.46.0 `dist/esm/cli/lib/deploymentSelection.js` lines 84-85 and `command.js`, `npx convex deploy --help`.
-- How verified: source read plus a local dotenv 17.3.1 run: the same two `config` calls gave the file's value when unset and kept `dev:exported` when exported. `--help` confirms the production default and the `--dry-run` wording.
-- Correction: added the flags that override the environment (`--prod`, `--deployment`, `--deployment-name`, `--preview-name`, `--url`, `--admin-key`), which the candidate and the earlier draft omitted.
-- Confidence: verified.
-
-**9e1f0d72258b768a: prove "identical to main" by running the base commit's code against the committed snapshots.**
-- Sources: https://git-scm.com/docs/git-archive, https://jestjs.io/docs/cli (`--ci`), https://vitest.dev/guide/snapshot.
-- How verified: the tools' behaviour is documented, and Vitest was added beside Jest. The method itself comes from one field review (3 of 3 green, checksums unchanged).
-- Confidence: field-tested for the method.
-
-**b68aa8912bbe777d: three Templater toggles live in device local storage, not `data.json`.**
-- Sources: https://raw.githubusercontent.com/SilentVoid13/Templater/master/src/settings/LocalSettings.ts, https://raw.githubusercontent.com/SilentVoid13/Templater/master/src/settings/Settings.ts, https://raw.githubusercontent.com/SilentVoid13/Templater/master/src/main.ts, https://raw.githubusercontent.com/obsidianmd/obsidian-api/master/obsidian.d.ts
-- How verified: read current source on master, which matches the installed 2.26.0. `test/specs/migration.e2e.ts` asserts these keys are not migrated.
-- Correction: added the reset notice for old `data.json` values, and the vault scope of `App.loadLocalStorage`.
-- Confidence: verified.
-
-All 13 cited URLs returned HTTP 200 on 2026-11-04.
+3. **`cc06e2c66bd16292` + `1100e4983ec4d006` — headless run reading a directory outside its working directory** (merged; same trigger) → `verified`.
+   Claim: grant the directory at launch with `--add-dir` / `permissions.additionalDirectories`, or hand the run its file names. Inside a blocked run, read exact paths (a bare `Read` allow pre-approves outside paths) and report anything you could not reach.
+   Source: https://code.claude.com/docs/en/permissions (fetched this run). Its sections "Working directories", "Read-only commands" (and `blockReadsOutsideWorkingDirectories`), "Allow a file tool outside the working directories" and "Additional directories grant file access, not configuration" support each step.
+   How verified: docs fetch, plus this run reproduced the block. Bash `ls`/`find`/`cat`/`wc`/`grep` on `~/.dev-loop/queue` were refused with the working-directory message, `node -e` needed approval, an Explore subagent failed the same way, and Read by exact path worked.
+   Changed from the candidates: cc06's directive (guess names from `history.jsonl`) became the fallback (step 3). The launcher fix from 1100 is step 1, because only that step is documented.
 
 ## Existing-layer check
 
-Pages read: infrastructure-agent-orchestration-gate-evidence-exit-code-class, testing-quality-key-order-in-serialized-goldens, testing-quality-value-preserving-refactor-assertions, testing-quality-stale-artifact-baselines, debugging-signals-reading-error-messages, databases-transactions-optimistic-vs-pessimistic-locking
+`wiki_search` top hits considered:
+- **Candidate 1:** frontend-design-lightness-steps-on-dark-surfaces, frontend-design-slop-detector-gate, frontend-accessibility-contrast-of-interactive-states, qa-process-blind-llm-judgment-of-a-visual-rule, frontend-design-two-theme-computed-color-comparison. A second query also returned frontend-design-rendered-ui-gate-for-agent-built-screens and qa-process-regression-scope.
+- **Candidate 2:** infrastructure-ci-cd-changed-files-only-gates, qa-process-scope-purity-checks, platforms-toolchains-tsx-top-level-await-without-type-module, frontend-design-design-system-lint-gate-for-agents.
+- **Candidates 3+4:** platforms-tools-deny-rules-under-bypassed-permissions, platforms-processes-spawning-an-agent-cli-from-a-server, platforms-tools-gitignore-directory-reinclusion, platforms-tools-search-evidence-from-a-wrapped-grep.
 
-- `wiki_search` ran on all 7 triggers. Top hits considered: 9f5c → `qa-process-completion-claims`, `platforms-shells-heredoc-body-expansion-with-backtick-prose`, `infrastructure-agent-orchestration-gate-evidence-exit-code-class`, `platforms-shells-command-text-inspected-before-execution`. 9e1f → `testing-quality-key-order-in-serialized-goldens`, `testing-quality-behavior-not-implementation`. The Convex, guard and Templater triggers returned only unrelated pages (best scores about 0.75).
-- `grep -i convex` and `grep -i 'obsidian|templater'` over `wiki/` returned nothing on main.
-- Merged: 9f5c into `gate-evidence-exit-code-class` (new step, edge rows, sources); fb8f into `reading-error-messages` (edge row, source); 9e1f into `stale-artifact-baselines` (edge row, sources).
-- Created: the four pages listed under Routing decision.
-- Conflicts: none flagged. The docs/code gap on ASCII field names is recorded as an edge row.
-- `related:` links added both ways: `backend-node-boundaries-runtime-validation`, `databases-transactions-optimistic-vs-pessimistic-locking`, `infrastructure-config-environment-config`, `backend-node-runtime-env-files-with-process-loadenvfile`.
-- Checks: `node scripts/wiki-structure-checks.js wiki` reports 472 pages, 0 findings; `wiki-lint-prohibitions.js` reports 0 violations.
+None covers these triggers. No page covers a pixel-diff threshold against fixture colours, ESLint ignore loading, or a headless run's working-directory limits. All three were created as new pages, and no conflicts were found.
+
+Related links added:
+- **Both ways:** qa-process-blind-llm-judgment-of-a-visual-rule ↔ the visual-diff page; testing-data-artifact-leakage-from-a-suite ↔ the ESLint page; platforms-tools-agent-permission-classifier-denials ↔ the headless page.
+- **One way, from the new pages only:** testing-quality-tests-that-cannot-fail, testing-quality-harness-reverse-controls, infrastructure-ci-cd-changed-files-only-gates, platforms-processes-spawning-an-agent-cli-from-a-server, platforms-processes-non-interactive-cli-invocation. One-way keeps these pages out of this diff, since open PRs (#328, #317, #304) may edit them.
+
+Pages read: platforms-tools-agent-permission-classifier-denials, qa-process-blind-llm-judgment-of-a-visual-rule, testing-data-artifact-leakage-from-a-suite
+
+(The first page was read in full. For the other two, only the frontmatter was read, to add backlinks. The domain indexes `wiki/testing/index.md` and `wiki/platforms/index.md` were read in full, and every other page id above came from those index rows and `wiki_search` snippets.)
 
 ## Open-PR check
 
-Listed 22 open `knowledge/*` heads: #293, #298-#301, #304-#310, #315, #317-#319, #324, #328-#332. Diffed the 19 same-repo heads through `origin/<head>`, and the 3 fork heads (#298, #299, #300) through `pull/<n>/head`, for Convex, Templater, Obsidian, `git archive`, workpool, `.env`, backtick, snapshot and command substitution. A title and body search for Convex or Templater returned nothing.
+`gh pr list --repo choiyounggi/dev-loop --state open --search "head:knowledge/"` returned 33 open heads (#293–#349). Overlap was judged from titles, because this run has no git access.
 
-- All 7 candidates: **new**. Keyword hits in #299, #309, #317 and #329 are unrelated uses of "snapshot" or "command substitution".
-- Adjacent, not duplicate: #301 covers UTF-8 byte bounds for client JSON keys, which is a different trigger from Convex field names. #300 edits `environment-config.md`, which this PR touches only in `related:`, so a trivial merge conflict is possible.
+| Candidate | Overlapping open PR | Verdict |
+|-----------|--------------------|---------|
+| `c47984c6992ef6dd` pixelmatch threshold | none (#340/#345/#346 touch the rendered-UI gate and CSS, not pixel-diff thresholds) | new — ingested |
+| `4784e4add763ef76` ESLint + .gitignore | none (#299 is ktlint/grep) | new — ingested |
+| `cc06e2c66bd16292`, `1100e4983ec4d006` headless directory access | none by trigger (#332 is `--disallowedTools Agent` for CI runners; #328 is child env/hooks). Neither page is edited here | new — ingested |
+| `b5863e2d758c98fb` gateway + leftover OAuth login | #328 (gateway proxy), #298 (gateway alias resolution) | drop-pending — claim **released** |
+| `ea0395bace6acb63` re-measure gate timeout | #330 (per-CHECK timeout sizing) | drop-pending — claim **released** |
+| `b6792683bc2e06b5` Shadow DOM in a UI gate | #340 (rendered UI gate page), #345/#346 | drop-pending — claim **released** |
+| `30bb5a92a21ddfb9` UI-gate baseline via sibling page | #340 (rendered UI gate page) | drop-pending — claim **released** |
+| `3854abb03a001de5` idle-gap latency on Apple Silicon | #335 (Apple Silicon inference device page) | drop-pending — claim **released** |
 
 ## Routing decision
 
-| Insight | Target | Action |
-|---------|--------|--------|
-| 9f5c3a177b7d59b1 | infrastructure/agent-orchestration/gate-evidence-exit-code-class | merge |
-| dad0a142c377a6f1 | backend/node/convex/ascii-keys-in-returned-objects | new page |
-| 064e6c85d3711615 | backend/node/convex/parallel-children-writing-one-parent-document | new page |
-| fb8f286a0d295bd3 | debugging/signals/reading-error-messages | merge |
-| ef1f9fc35666da7f | infrastructure/deploy/effective-target-guard-for-a-deploy-cli | new page |
-| 9e1f0d72258b768a | testing/quality/stale-artifact-baselines | merge |
-| b68aa8912bbe777d | platforms/tools/templater-device-local-settings | new page |
+- `c47984c6992ef6dd` → `testing/quality/visual-diff-threshold-below-the-fixture-colour-gap.md`. The candidate is about whether a check can fail, which is testing/quality's job; the frontend/design pages compute colours but are not gates.
+- `4784e4add763ef76` → `platforms/toolchains/eslint-flat-config-lints-gitignored-files.md`. Tool configuration behaviour, next to the other JS toolchain pages.
+- `cc06e2c66bd16292` + `1100e4983ec4d006` → `platforms/tools/headless-run-reading-a-directory-outside-the-working-directory.md`. Agent-harness tool behaviour, next to agent-permission-classifier-denials.
+- No new category was needed.
 
-New category `backend/node/convex`: no existing node category (runtime, async, boundaries, language) fits a hosted backend's value rules and transaction model, and two pages share it.
+Index rows were added to `wiki/testing/index.md` (quality) and `wiki/platforms/index.md` (tools, toolchains), and 3 ingest lines to `log.md`.
 
 ## Local-layer candidates
 
-none
+none — all four ingested candidates are general.
 
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
+Follow-up for the plugin itself (not a wiki page): `hooks/auto-flush.sh` could pass `--add-dir "$QUEUE"` to its `claude -p` spawn so headless flushes can list the queue. That is the page's step 1 applied to this repo.
