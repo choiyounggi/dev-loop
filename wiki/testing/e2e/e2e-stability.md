@@ -14,8 +14,12 @@ sources:
   - https://testing-library.com/docs/queries/bytestid/
   - "Local reproduction 2026-10-11 (jsdom 30.1.2, @testing-library/dom 10.4.2): a test-id prefix selector over sections that each hold a shared heading id"
   - "Field case 2026-10 (linkly-invitation task t5; recorded by the originating session): a section-order helper read 15 ids where 8 sections existed"
-last_verified: 2026-10-11
-related: [testing-flaky-diagnosing-flaky-tests, testing-data-test-data-and-isolation, testing-quality-minimum-case-set, testing-mocking-what-to-mock, qa-environments-headless-browser-bot-blocking, testing-e2e-dynamic-file-input-uploads-in-headless-chromium, frontend-forms-layout-shift-on-blur-before-a-click]
+  - https://playwright.dev/docs/api/class-locator
+  - https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-disabled
+  - https://github.com/microsoft/playwright/pull/35430
+  - "Field case 2026-12-07 (states.spec.ts): plain click on an aria-disabled tab timed out at 30 s; force click passed in 1.5 s"
+last_verified: 2026-12-10
+related: [testing-flaky-diagnosing-flaky-tests, testing-data-test-data-and-isolation, testing-quality-minimum-case-set, testing-mocking-what-to-mock, qa-environments-headless-browser-bot-blocking, testing-e2e-dynamic-file-input-uploads-in-headless-chromium, frontend-forms-layout-shift-on-blur-before-a-click, frontend-accessibility-interactive-elements]
 ---
 
 # Keeping Browser E2E Tests Stable and Fast
@@ -24,7 +28,8 @@ related: [testing-flaky-diagnosing-flaky-tests, testing-data-test-data-and-isola
 
 You are writing browser E2E tests (Playwright/Cypress-style), an E2E suite is
 flaky or slow, or you are choosing selectors and setup strategy for one. Also
-when a component or E2E test collects a set of elements by a test-id prefix.
+when a component or E2E test collects a set of elements by a test-id prefix,
+or must show that clicking an `aria-disabled` control does nothing.
 
 ## Do this
 
@@ -77,15 +82,20 @@ when a component or E2E test collects a set of elements by a test-id prefix.
 | Select with `nth-child`/CSS-class chains | Role/label locator, or a dedicated test id | Structure and styling change without behavior changing; user-visible identity survives refactors |
 | Log in through the UI in every test | API login once per worker; reuse saved storage state | Repeated UI login multiplies runtime and flake surface without verifying anything new |
 | Stub your own backend to make a flaky E2E pass | Stub only third-party edges; fix the instability in your stack or the test's waits/data | Your own stack's behavior is the thing E2E exists to verify; stubbing it leaves the flow unproven |
+| Plain `click()` on an `aria-disabled="true"` control (a tab, a role button) to prove the click does nothing | `click({ force: true })`, then assert the state did not change (selected tab, URL, value). Keep plain `click()` for every control the test expects to work | Playwright's Enabled check counts an element as disabled when its role supports `aria-disabled` and it or an ancestor has `[aria-disabled=true]`, so a plain click waits until the test times out and never clicks. `force` bypasses the actionability checks. The browser still fires the click on an `aria-disabled` element, so the assertion really tests the app's own guard |
 
 ## Sources
 
 - https://playwright.dev/docs/best-practices — user-facing locators over CSS/XPath; web-first assertions; test isolation; stub only what you don't control
 - https://playwright.dev/docs/locators — role/label/text locators first; test ids when semantics are insufficient; structure-bound CSS/XPath not recommended
-- https://playwright.dev/docs/actionability — auto-waiting: visible/stable/enabled checks retried before each action
+- https://playwright.dev/docs/actionability — auto-waiting: visible/stable/enabled checks retried before each action; "Enabled": an element is disabled when it "is a descendant of an element with `[aria-disabled=true]` attribute"
 - https://playwright.dev/docs/auth — authenticate once in a setup project, reuse storage state; per-worker accounts for mutating tests
 - https://testing-library.com/docs/queries/about/ — query priority: role with accessible name first, test id last resort
 - https://developer.mozilla.org/en-US/docs/Web/CSS/Attribute_selectors — `[attr^=value]` "Represents elements with an attribute name of _attr_ whose value is prefixed (preceded) by _value_"; `[attr=value]` matches a value that "is exactly _value_"
 - https://testing-library.com/docs/queries/bytestid/ — `getByTestId(container, text: TextMatch, options?: { exact?: boolean = true, … })`
 - Local reproduction 2026-10-11 (jsdom 30.1.2, @testing-library/dom 10.4.2): four `<section data-testid="section-…">` elements, each holding `<h2 data-testid="section-title">` — `[data-testid^="section-"]` matched 8, `section[data-testid^="section-"]` matched the 4 sections; `queryAllByTestId(body, /^section-/)` and `queryAllByTestId(body, 'section-', { exact: false })` matched 2 for one section with its heading, and the string `'section-'` matched 0
 - Field case 2026-10 (linkly-invitation task t5, Vitest 5.0.3 + jsdom; recorded by the originating session): a plan's section-order helper using `[data-testid^="section-"]` returned 15 ids (7 of them `section-title`) where 8 sections were expected; the element-qualified selector returned exactly the 8
+- https://playwright.dev/docs/api/class-locator — `click` option `force`: "Whether to bypass the actionability checks. Defaults to `false`."
+- https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-disabled — `aria-disabled` only tells assistive technology the element is disabled; unlike the HTML `disabled` attribute it does not stop the element from receiving clicks, so the app must ignore them itself
+- https://github.com/microsoft/playwright/pull/35430 — `aria-disabled` applies only to elements whose role supports it (WAI-ARIA 1.2), whether set on the element or an ancestor; a plain `div`/`span` with no such role stays enabled
+- Field case 2026-12-07 (a visual web builder's `states.spec.ts`; recorded by the originating session): a plain click on an `aria-disabled` Tablet tab timed out at 30 s with the snapshot showing the tab `[disabled]`; with `force: true` the test passed in 1.5 s
