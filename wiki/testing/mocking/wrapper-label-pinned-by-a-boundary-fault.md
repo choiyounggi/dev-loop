@@ -15,6 +15,7 @@ related:
     testing-mocking-captured-call-arguments,
     testing-quality-tests-that-cannot-fail,
     testing-quality-surviving-mutant-equivalence-triage,
+    testing-mocking-vitest-hook-returning-a-mock,
   ]
 ---
 
@@ -53,7 +54,9 @@ file keeps the real module.
    whose one call rejects instead ([testing-mocking-what-to-mock]).
 
 3. **Reset the override on the autospied function itself.** Call
-   `vi.mocked(lower.fn).mockReset()` in `beforeEach`; it empties the call record
+   `vi.mocked(lower.fn).mockReset()` in `beforeEach`, inside a braced body
+   (`beforeEach(() => { … })` — a brace-less arrow returns the mock and Vitest
+   calls it as cleanup, [testing-mocking-vitest-hook-returning-a-mock]); it empties the call record
    and puts the real implementation back. `vi.restoreAllMocks()` acts on spies
    created with `vi.spyOn` and leaves a mock created by automocking untouched —
    a persistent `mockRejectedValue` set in one test survives it into the next.
