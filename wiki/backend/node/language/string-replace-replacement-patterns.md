@@ -9,7 +9,7 @@ sources:
   - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replaceAll
   - https://tc39.es/ecma262/#sec-getsubstitution
 last_verified: 2026-10-15
-related: [infrastructure-config-config-values-emitted-as-source-text]
+related: [infrastructure-config-config-values-emitted-as-source-text, backend-node-language-import-specifier-offsets-from-preprocessfile]
 ---
 
 # Inserting Text You Did Not Write With `String.prototype.replace`

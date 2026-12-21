@@ -36,6 +36,7 @@ own the Node mechanics.
 
 | Page | Load when |
 |------|-----------|
+| [import-specifier-offsets-from-preprocessfile](language/import-specifier-offsets-from-preprocessfile.md) | A codemod, path-alias rewriter or pack step reads or replaces import specifiers using `ts.preProcessFile(...).importedFiles` `pos`/`end`; `text.slice(pos, end)` returns the opening quote and drops the last letter (`'@/type`); a rewrite leaves a stray letter or quote behind; a specifier with an escape (`'\x40/c'`) is corrupted by the splice |
 | [string-replace-replacement-patterns](language/string-replace-replacement-patterns.md) | A JS/TS script (codemod, fixture or snippet paster, template filler, build step) inserts text it did not write — SQL, shell, a fixture, user input, file contents — with `replace`/`replaceAll` or a regex; a pasted plpgsql `$$` body arrives as `$` (Postgres 42601 `syntax error at or near "$"`) or a `$&`/`` $` ``/`$'` in the inserted text turns into other text; choosing between a replacer function, `split/join`, and escaping `$` as `$$` |
 
 ## convex
