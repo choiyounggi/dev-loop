@@ -9,7 +9,7 @@ sources:
   - https://playwright.dev/docs/ci
   - "Field observation 2026-10-18 (36-test Playwright e2e suite, macOS, shared agent host): load average 19 with another session's chrome-headless-shell at 110% CPU gave 1 failed at one spec, then 1 failed at a different spec; after 60 s with no other headless browser the same tree gave 36 passed"
 last_verified: 2026-10-22
-related: [testing-flaky-diagnosing-flaky-tests, testing-flaky-docker-vm-oversubscription-under-parallel-containers, testing-e2e-e2e-stability, debugging-concurrency-intermittent-failures]
+related: [testing-flaky-diagnosing-flaky-tests, testing-flaky-docker-vm-oversubscription-under-parallel-containers, testing-e2e-e2e-stability, debugging-concurrency-intermittent-failures, platforms-toolchains-vite-process-lock-between-concurrent-checks]
 ---
 
 # Browser E2E Failures That Move to a Different Test Each Run on a Busy Host
