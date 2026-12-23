@@ -5,10 +5,16 @@
 [project]
 name = "dev-loop-wiki-env"
 version = "0"
-requires-python = ">=3.10"
+# >=3.11, not >=3.10: huggingface-hub (pulled in by fastembed) only offers
+# filelock >=4.3.0 (Dependabot alerts) to python>=3.11; on 3.10 it caps at
+# 4.1.0, which stays vulnerable. No code here needs 3.10.
+requires-python = ">=3.11"
 dependencies = [
   "sqlite-vec==0.1.9",
-  "fastembed==0.9.0",
+  # 0.9.0 caps pillow<13.0 on python>=3.14, which keeps the Pillow Dependabot
+  # alerts open; 0.10.0 raises that cap to <14.0,>=12.0.0, letting pillow
+  # resolve to the patched 13.0.0 on every supported interpreter.
+  "fastembed==0.10.0",
   "mcp==2.3.0",
 ]
 
