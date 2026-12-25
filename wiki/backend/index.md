@@ -63,7 +63,7 @@ Match your situation to a "load when" line; load only matching pages.
 
 | Page | Load when |
 |------|-----------|
-| [idempotent-handlers](common/jobs/idempotent-handlers.md) | Writing a queue consumer, background job, or scheduled task — surviving at-least-once redelivery, dedupe by message id, transactional outbox for enqueue-with-DB-write, poison messages/DLQ, checkpointing long jobs; debugging duplicate side effects from jobs |
+| [idempotent-handlers](common/jobs/idempotent-handlers.md) | Writing a queue consumer, background job, or scheduled task — surviving at-least-once redelivery, dedupe by message id, transactional outbox for enqueue-with-DB-write, poison messages/DLQ, checkpointing long jobs; debugging duplicate side effects from jobs; a fixed job id (BullMQ `jobId` = cache key) dedupes enqueues and a failed or completed job must be re-requestable, or a re-`add` after failure silently never runs |
 | [scheduled-job-overlap](common/jobs/scheduled-job-overlap.md) | A scheduled job may still be running when its next start fires (cron, K8s CronJob concurrencyPolicy, multi-host schedulers); doubled batch effects at schedule boundaries; pairing skip-on-overlap with hang timeouts |
 
 ### errors

@@ -9,7 +9,10 @@ sources:
   - https://www.w3.org/WAI/ARIA/apg/patterns/
   - https://developer.mozilla.org/en-US/docs/Web/API/Popover_API
   - https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/inert
-last_verified: 2026-08-24
+  - https://mui.com/material-ui/api/modal/
+  - https://github.com/mui/material-ui/pull/49026
+  - https://github.com/pgadmin-org/pgadmin4/pull/10587
+last_verified: 2026-12-17
 related: [frontend-forms-validation-timing, frontend-agent-interfaces-agent-facing-tool-surfaces, frontend-design-anti-slop-visual-design, frontend-design-responsive-layout, frontend-forms-dropzone-copy-without-drop-handlers, frontend-accessibility-contrast-of-interactive-states]
 ---
 
@@ -68,6 +71,7 @@ semantics for free; a styled `div` ships none of them.
 | Element must be shown but not currently operable | Use `disabled` (or `aria-disabled="true"` when it must stay focusable so its state is discoverable) — do not just style it grey |
 | Hover-revealed actions | Also reveal on `:focus-within` and keep them tab-reachable — keyboard users have no hover |
 | Modal overlay that cannot use `<dialog>` (legacy markup, portal constraints) | Set `inert` on the background containers while the overlay is open and remove it on close — an inert subtree drops out of focus, click, and the accessibility tree (Baseline widely available since 2023-04) |
+| MUI `Dialog`/`Modal`/temporary `Drawer` rendered in place with `disablePortal` (inside an iframe, a preview box, an app root) | Pass the dialog's own parent element as the `container` prop (`ModalProps.container` on a Drawer), or keep the portal. MUI's ModalManager sets `aria-hidden="true"` on every child of `container` (default `document.body`) except the modal's mount node; in place, the modal is not a body child, so its own ancestor gets hidden and screen readers lose the open dialog. In a render test, a failing `getByRole('dialog')` that `{ hidden: true }` finds is this symptom — inspect the ancestors' `aria-hidden` |
 
 ## Instead of
 
@@ -78,6 +82,7 @@ semantics for free; a styled `div` ships none of them.
 | `<a onClick={...}>` without `href` for an action | `<button type="button">` | An anchor without href is not keyboard-focusable and announces as a link that goes nowhere |
 | Adding `role="button"` to make a div accessible | Native `<button>`; when truly impossible, implement the full APG keyboard contract with the role | The role alone changes the announcement, not the behavior |
 | Hand-rolled dropdown/tooltip with outside-click listeners and z-index management | `popover="auto"` + `popovertarget` | The browser supplies top layer, light-dismiss, and Escape handling; `popover="manual"` opts out of light-dismiss when the surface must stay open |
+| Make a failing `getByRole('dialog')` pass with `{ hidden: true }` on a `disablePortal` MUI modal | Fix the `container` so the dialog's ancestors stay exposed, then query without `hidden` | `{ hidden: true }` also finds elements screen readers cannot reach, so the test goes green on the accessibility bug it just surfaced |
 
 ## Sources
 
@@ -85,3 +90,7 @@ semantics for free; a styled `div` ships none of them.
 - https://www.w3.org/WAI/ARIA/apg/patterns/ — per-widget roles, states, and keyboard interaction contracts (button, dialog, menu, etc.)
 - https://developer.mozilla.org/en-US/docs/Web/API/Popover_API — popover/popovertarget: top layer, light-dismiss, auto vs manual; popovers are non-modal
 - https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/inert — inert subtree excluded from focus, click, and the accessibility tree
+- https://mui.com/material-ui/api/modal/ — `container`: element the portal children are appended to; defaults to the top-level document body
+- https://github.com/mui/material-ui/pull/49026 — upstream PR "[modal] Fix aria-hidden should not apply on non-portal modals": describes ModalManager hiding the in-place modal's ancestor under `disablePortal`; its merge status and release were not confirmed on 2026-12-17, so check the installed version before relying on a fix
+- https://github.com/pgadmin-org/pgadmin4/pull/10587 — downstream fix: dialogs hidden from assistive technology by `aria-hidden` on the app root, resolved by passing the dialog's parent as MUI's `container` while keeping `disablePortal`
+- Field evidence 2026-12-17 (@mui/material 7.3.11 + jsdom + Testing Library; recorded by the originating session, not re-run in this flush): the render container div received `aria-hidden="true"`, `getByRole('dialog')` failed and `getByRole('dialog', { hidden: true })` found it
