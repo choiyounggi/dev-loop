@@ -14,7 +14,7 @@ sources:
   - "macOS pgrep(1) and ps(1) man pages, Darwin 25.1"
   - "Field case 2026-10-07 (a dev-loop worker resumed with claude --resume)"
 last_verified: 2026-10-08
-related: [security-incident-response-process-identity-by-path-and-hash, infrastructure-agent-orchestration-autonomous-decision-rulings, platforms-processes-background-services]
+related: [security-incident-response-process-identity-by-path-and-hash, infrastructure-agent-orchestration-autonomous-decision-rulings, platforms-processes-background-services, platforms-toolchains-vite-process-lock-between-concurrent-checks]
 ---
 
 # Signalling a PID Remembered From Earlier
