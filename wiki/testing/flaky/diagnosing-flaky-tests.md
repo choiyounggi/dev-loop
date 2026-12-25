@@ -10,7 +10,7 @@ sources:
   - https://testing.googleblog.com/2017/04/where-do-our-flaky-tests-come-from.html
   - https://docs.rs/tokio/latest/tokio/task/struct.JoinHandle.html
 last_verified: 2026-09-27
-related: [testing-data-test-data-and-isolation, testing-mocking-what-to-mock, debugging-concurrency-intermittent-failures, testing-quality-sequential-dispatch-assumption-under-concurrency, testing-async-async-testing, testing-mocking-fake-server-forward-before-reply, testing-flaky-docker-vm-oversubscription-under-parallel-containers, testing-flaky-e2e-failures-moving-under-host-cpu-contention]
+related: [testing-data-test-data-and-isolation, testing-mocking-what-to-mock, debugging-concurrency-intermittent-failures, testing-quality-sequential-dispatch-assumption-under-concurrency, testing-async-async-testing, testing-mocking-fake-server-forward-before-reply, testing-flaky-docker-vm-oversubscription-under-parallel-containers, testing-flaky-e2e-failures-moving-under-host-cpu-contention, platforms-toolchains-vite-dep-scan-skips-worker-entries]
 ---
 
 # Fixing a Test That Fails Intermittently
