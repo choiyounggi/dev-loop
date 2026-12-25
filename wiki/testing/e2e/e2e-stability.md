@@ -14,6 +14,10 @@ sources:
   - https://testing-library.com/docs/queries/bytestid/
   - "Local reproduction 2026-10-11 (jsdom 30.1.2, @testing-library/dom 10.4.2): a test-id prefix selector over sections that each hold a shared heading id"
   - "Field case 2026-10 (linkly-invitation task t5; recorded by the originating session): a section-order helper read 15 ids where 8 sections existed"
+  - https://playwright.dev/docs/api/class-locator
+  - https://github.com/microsoft/playwright/issues/21624
+  - https://testing-library.com/docs/queries/bylabeltext/
+  - "Field case 2026-12-03 (chatbot-builder b12 E2E; recorded by the originating session): getByLabel on a field resolved to the field and a helper button whose aria-label starts with the field's label"
 last_verified: 2026-10-11
 related: [testing-flaky-diagnosing-flaky-tests, testing-data-test-data-and-isolation, testing-quality-minimum-case-set, testing-mocking-what-to-mock, qa-environments-headless-browser-bot-blocking, testing-e2e-dynamic-file-input-uploads-in-headless-chromium, frontend-forms-layout-shift-on-blur-before-a-click]
 ---
@@ -24,7 +28,8 @@ related: [testing-flaky-diagnosing-flaky-tests, testing-data-test-data-and-isola
 
 You are writing browser E2E tests (Playwright/Cypress-style), an E2E suite is
 flaky or slow, or you are choosing selectors and setup strategy for one. Also
-when a component or E2E test collects a set of elements by a test-id prefix.
+when a component or E2E test collects a set of elements by a test-id prefix, or
+selects a field by its label while another control's `aria-label` repeats it.
 
 ## Do this
 
@@ -68,6 +73,7 @@ when a component or E2E test collects a set of elements by a test-id prefix.
 | Entry animation makes clicks land on a moving element | Auto-waiting's stability check waits for the bounding box to settle; disable or shorten animations in the test environment to cut wait time and misclicks |
 | Saved auth/storage state expires during long runs | Regenerate it in the setup project once per run — never per test, and never by committing credentials or state files to the repo |
 | A test collects elements by a test-id prefix or pattern (`[data-testid^="section-"]`, `getAllByTestId(/^section-/)`, `{ exact: false }`) and shared components inside them render ids that start the same way (`section-title`) | List the ids the page actually renders first. Then qualify the prefix by element type (`section[data-testid^="section-"]`) or compare against the exact id list: a prefix matches every id that starts the same way, so each nested heading adds a match and a count or order assertion cannot pass. A plain string (`getAllByTestId('section-hero')`) is an exact match and does not over-match |
+| A control's `aria-label` repeats or starts with a field's label (a helper button "Insert value into Reply 1" next to the field "Reply 1"), and a test selects the field by label | Select the field with `getByLabel('Reply 1', { exact: true })` in Playwright; in Testing Library use the plain string, or a regex anchored at both ends (`/^Reply 1( \*)?$/` when a required marker follows). Both libraries match `aria-label` attributes as well as `<label>` text. Playwright's default label match is a case-insensitive substring, so the field and the button both match and the action throws a strict-mode violation ("resolved to 2 elements"). Testing Library's string match is already whole-string; a regex anchored only at the start (`/^Reply 1/`) or `{ exact: false }` over-matches the same way. Re-run the label-based tests whenever a change adds an `aria-label` that contains an existing label |
 
 ## Instead of
 
@@ -89,3 +95,7 @@ when a component or E2E test collects a set of elements by a test-id prefix.
 - https://testing-library.com/docs/queries/bytestid/ — `getByTestId(container, text: TextMatch, options?: { exact?: boolean = true, … })`
 - Local reproduction 2026-10-11 (jsdom 30.1.2, @testing-library/dom 10.4.2): four `<section data-testid="section-…">` elements, each holding `<h2 data-testid="section-title">` — `[data-testid^="section-"]` matched 8, `section[data-testid^="section-"]` matched the 4 sections; `queryAllByTestId(body, /^section-/)` and `queryAllByTestId(body, 'section-', { exact: false })` matched 2 for one section with its heading, and the string `'section-'` matched 0
 - Field case 2026-10 (linkly-invitation task t5, Vitest 5.0.3 + jsdom; recorded by the originating session): a plan's section-order helper using `[data-testid^="section-"]` returned 15 ids (7 of them `section-title`) where 8 sections were expected; the element-qualified selector returned exactly the 8
+- https://playwright.dev/docs/api/class-locator — `getByLabel` locates by the associated `<label>` or `aria-labelledby` element, or by the `aria-label` attribute; `exact`: "Whether to find an exact match: case-sensitive and whole-string. Default to false. Ignored when locating by a regular expression"
+- https://github.com/microsoft/playwright/issues/21624 — since Playwright 1.31 (PR #19726) `getByLabel` also matches `aria-label`; `getByLabel('Nachname')` resolved to 2 elements (a field and a table header) and the error suggested `{ exact: true }`
+- https://testing-library.com/docs/queries/bylabeltext/ — ByLabelText also finds elements by `aria-label`; `exact` defaults to `true`; per queries/about, a regex matches a substring unless anchored with `^…$`
+- Field case 2026-12-03 (chatbot-builder b12, Playwright E2E; recorded by the originating session): `getByLabel('응답 1 문구 1')` "resolved to 2 elements: textarea, button[aria-label=…에 지식베이스 값 넣기]" after a knowledge-base insert button was added beside each reply field; it passed with `{ exact: true }`
