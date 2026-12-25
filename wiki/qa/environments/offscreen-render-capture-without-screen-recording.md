@@ -15,7 +15,7 @@ sources:
   - https://support.apple.com/guide/security/protecting-app-access-to-user-data-secc01781f46/web
   - https://developer.apple.com/documentation/macos-release-notes/macos-15_1-release-notes
 last_verified: 2026-09-06
-related: [qa-environments-browser-console-capture-gaps, qa-process-completion-claims, qa-bug-reports-reproducible-reports, mobile-security-sensitive-data-on-device]
+related: [qa-environments-browser-console-capture-gaps, qa-process-completion-claims, qa-bug-reports-reproducible-reports, mobile-security-sensitive-data-on-device, platforms-macos-vision-ocr-language-correction]
 ---
 
 # Screenshots and Play Reels of a macOS App Without Screen Recording Permission
