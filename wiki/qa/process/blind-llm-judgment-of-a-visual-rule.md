@@ -14,7 +14,7 @@ sources:
   - https://developer.mozilla.org/en-US/docs/Web/API/Window/getComputedStyle
   - "Field case 2026-10-18 (a lobby-screen colour-role rule judged by screenshot, then by token value and selector list)"
 last_verified: 2026-10-22
-related: [qa-process-fresh-context-code-review, backend-common-change-impact-corpus-sweep-before-a-rejection-rule, frontend-design-theme-swap-propagation-check]
+related: [qa-process-fresh-context-code-review, backend-common-change-impact-corpus-sweep-before-a-rejection-rule, frontend-design-theme-swap-propagation-check, testing-quality-visual-diff-threshold-below-the-fixture-colour-gap]
 ---
 
 # Checking a Measurable Rule That Stands In for a Human-Eye Criterion
